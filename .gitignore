@@ -1,0 +1,69 @@
+# ---- Maven build output ----
+target/
+build/
+out/
+*.class
+*.jar
+*.war
+
+# ---- Runtime local JSON persistence (created on first mutation) ----
+# The application writes data/inventory-state.json at runtime. Commit no inventory data.
+data/
+inventory-state.json
+inventory-state.json.tmp
+inventory-state.json.bak
+**/inventory-state.json
+**/inventory-state.json.tmp
+**/inventory-state.json.bak
+
+# ---- IDE / editor configuration ----
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+.settings/
+.project
+.classpath
+.factorypath
+*.swp
+*.swo
+*~
+.sts4/
+.springBeans
+
+# ---- Logs and temporary files ----
+*.log
+logs/
+hs_err_pid*.log
+replay_pid*.log
+*.tmp
+*.bak
+*.orig
+*.rej
+tmp/
+
+# ---- OS noise ----
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ---- Credentials and secrets (never commit) ----
+*.env
+.env
+.env.*
+*.pem
+*.p12
+*.jks
+*.keystore
+application-local.properties
+application-secret.properties
+secrets.properties
+
+# ---- Test / tooling reports ----
+surefire-reports/
+failsafe-reports/
+site/
+node_modules/
+playwright-report/
+test-results/

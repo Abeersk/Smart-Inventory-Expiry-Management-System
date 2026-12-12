@@ -1,0 +1,1257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Smart Inventory &amp; Expiry Management System - live inventory, expiry monitoring and FIFO restock management.">
+    <meta name="theme-color" content="#0b1b33">
+    <title>Smart Inventory &amp; Expiry Management System</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230b1b33'/%3E%3Cpath d='M9 12l7-4 7 4v8l-7 4-7-4z' fill='none' stroke='%2360a5fa' stroke-width='2'/%3E%3C/svg%3E">
+    <link rel="stylesheet" href="vendor/bootstrap/bootstrap.min.css">
+    <link rel="stylesheet" href="vendor/bootstrap-icons/bootstrap-icons.min.css">
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+<a class="skip-link" href="#mainContent">Skip to main content</a>
+
+<div class="app-shell">
+    <!-- Reusable dark navy sidebar -->
+    <aside class="sidebar" id="sidebar" aria-label="Main navigation">
+        <div class="sidebar-brand">
+            <a class="brand-link" href="#/dashboard">
+                <span class="brand-mark"><i class="bi bi-box-seam" aria-hidden="true"></i></span>
+                <span class="brand-text">
+                    <span class="brand-name">Smart Inventory</span>
+                    <span class="brand-sub">Expiry Management</span>
+                </span>
+            </a>
+            <button type="button" class="btn sidebar-close d-lg-none" id="sidebarClose"
+                    aria-label="Close navigation" aria-controls="sidebar">
+                <i class="bi bi-x-lg" aria-hidden="true"></i>
+            </button>
+        </div>
+
+        <nav class="sidebar-nav" aria-label="Project sections">
+            <p class="nav-section-label">Workspace</p>
+            <a class="sidebar-link" href="#/dashboard" data-page-link="dashboard">
+                <i class="bi bi-grid-1x2" aria-hidden="true"></i><span>Dashboard</span>
+            </a>
+            <a class="sidebar-link" href="#/products" data-page-link="products">
+                <i class="bi bi-box-seam" aria-hidden="true"></i><span>Product Management</span>
+            </a>
+            <a class="sidebar-link" href="#/inventory" data-page-link="inventory">
+                <i class="bi bi-boxes" aria-hidden="true"></i><span>Inventory</span>
+            </a>
+            <a class="sidebar-link" href="#/expiry" data-page-link="expiry">
+                <i class="bi bi-hourglass-split" aria-hidden="true"></i><span>Expiry Monitor</span>
+            </a>
+            <a class="sidebar-link" href="#/low-stock" data-page-link="low-stock">
+                <i class="bi bi-exclamation-triangle" aria-hidden="true"></i><span>Low Stock</span>
+            </a>
+            <a class="sidebar-link" href="#/restock" data-page-link="restock">
+                <i class="bi bi-arrow-repeat" aria-hidden="true"></i><span>Restock Requests</span>
+            </a>
+            <p class="nav-section-label">Configuration</p>
+            <a class="sidebar-link" href="#/settings" data-page-link="settings">
+                <i class="bi bi-sliders" aria-hidden="true"></i><span>Settings</span>
+            </a>
+            <a class="sidebar-link" href="#/about" data-page-link="about">
+                <i class="bi bi-info-circle" aria-hidden="true"></i><span>About Project</span>
+            </a>
+        </nav>
+
+        <div class="sidebar-footer">
+            <div class="sidebar-tech">
+                <i class="bi bi-hdd-network" aria-hidden="true"></i>
+                <div>
+                    <strong>Spring Boot backend</strong>
+                    <span>REST API &middot; JSON</span>
+                </div>
+            </div>
+            <p class="sidebar-version">Data Structures &middot; Semester 3</p>
+        </div>
+    </aside>
+
+    <div class="sidebar-backdrop" id="sidebarBackdrop" hidden></div>
+
+    <div class="app-main">
+        <!-- Reusable header -->
+        <header class="topbar">
+            <div class="topbar-left">
+                <button type="button" class="btn btn-icon d-lg-none" id="sidebarToggle"
+                        aria-label="Open navigation" aria-controls="sidebar" aria-expanded="false">
+                    <i class="bi bi-list" aria-hidden="true"></i>
+                </button>
+                <div class="topbar-heading">
+                    <nav aria-label="Breadcrumb">
+                        <ol class="breadcrumb topbar-breadcrumb">
+                            <li class="breadcrumb-item"><a href="#/dashboard">Smart Inventory</a></li>
+                            <li class="breadcrumb-item active" aria-current="page" id="breadcrumbCurrent">Dashboard</li>
+                        </ol>
+                    </nav>
+                    <h1 class="page-title" id="pageTitle">Dashboard</h1>
+                    <p class="page-subtitle" id="pageSubtitle">Live overview of inventory health</p>
+                </div>
+            </div>
+            <div class="topbar-actions">
+                <span class="topbar-date" id="todayLabel">
+                    <i class="bi bi-calendar3" aria-hidden="true"></i>
+                    <span class="visually-hidden">Today:</span>
+                    <span id="todayText"></span>
+                </span>
+            </div>
+        </header>
+
+        <main class="content" id="mainContent" tabindex="-1">
+            <!-- ============================= DASHBOARD ============================= -->
+            <section class="page" id="page-dashboard" data-page="dashboard" aria-labelledby="pageTitle">
+                <div class="page-toolbar">
+                    <p class="page-note">
+                        <i class="bi bi-info-circle" aria-hidden="true"></i>
+                        Every figure is calculated from the live backend collections.
+                    </p>
+                    <button type="button" class="btn btn-outline-secondary btn-sm" id="dashboardRefresh">
+                        <i class="bi bi-arrow-clockwise" aria-hidden="true"></i> Refresh
+                    </button>
+                </div>
+
+                <div class="stats-grid" aria-label="Inventory summary statistics">
+                    <article class="card stat-card">
+                        <div class="card-body">
+                            <span class="stat-icon stat-icon-blue"><i class="bi bi-box-seam" aria-hidden="true"></i></span>
+                            <div class="stat-content">
+                                <p class="stat-label">Total Products</p>
+                                <p class="stat-value" id="statTotalProducts">—</p>
+                                <p class="stat-hint">Tracked product records</p>
+                            </div>
+                        </div>
+                    </article>
+                    <article class="card stat-card">
+                        <div class="card-body">
+                            <span class="stat-icon stat-icon-green"><i class="bi bi-cash-stack" aria-hidden="true"></i></span>
+                            <div class="stat-content">
+                                <p class="stat-label">Inventory Value</p>
+                                <p class="stat-value stat-value-sm" id="statInventoryValue">—</p>
+                                <p class="stat-hint">Quantity &times; unit price</p>
+                            </div>
+                        </div>
+                    </article>
+                    <article class="card stat-card">
+                        <div class="card-body">
+                            <span class="stat-icon stat-icon-red"><i class="bi bi-exclamation-octagon" aria-hidden="true"></i></span>
+                            <div class="stat-content">
+                                <p class="stat-label">Expired Products</p>
+                                <p class="stat-value" id="statExpired">—</p>
+                                <p class="stat-hint">Past their expiry date</p>
+                            </div>
+                        </div>
+                    </article>
+                    <article class="card stat-card">
+                        <div class="card-body">
+                            <span class="stat-icon stat-icon-amber"><i class="bi bi-hourglass-split" aria-hidden="true"></i></span>
+                            <div class="stat-content">
+                                <p class="stat-label">Near Expiry</p>
+                                <p class="stat-value" id="statNearExpiry">—</p>
+                                <p class="stat-hint">Inside the warning window</p>
+                            </div>
+                        </div>
+                    </article>
+                    <article class="card stat-card">
+                        <div class="card-body">
+                            <span class="stat-icon stat-icon-amber"><i class="bi bi-exclamation-triangle" aria-hidden="true"></i></span>
+                            <div class="stat-content">
+                                <p class="stat-label">Low Stock</p>
+                                <p class="stat-value" id="statLowStock">—</p>
+                                <p class="stat-hint">At or below threshold</p>
+                            </div>
+                        </div>
+                    </article>
+                    <article class="card stat-card">
+                        <div class="card-body">
+                            <span class="stat-icon stat-icon-red"><i class="bi bi-x-circle" aria-hidden="true"></i></span>
+                            <div class="stat-content">
+                                <p class="stat-label">Out of Stock</p>
+                                <p class="stat-value" id="statOutOfStock">—</p>
+                                <p class="stat-hint">Zero units available</p>
+                            </div>
+                        </div>
+                    </article>
+                    <article class="card stat-card">
+                        <div class="card-body">
+                            <span class="stat-icon stat-icon-blue"><i class="bi bi-arrow-repeat" aria-hidden="true"></i></span>
+                            <div class="stat-content">
+                                <p class="stat-label">Pending Restocks</p>
+                                <p class="stat-value" id="statPendingRestocks">—</p>
+                                <p class="stat-hint">Waiting in the FIFO queue</p>
+                            </div>
+                        </div>
+                    </article>
+                </div>
+
+                <div class="row g-4 mt-1">
+                    <div class="col-xl-7">
+                        <section class="card panel-card h-100" aria-labelledby="upcomingExpiryTitle">
+                            <div class="card-header panel-header">
+                                <div>
+                                    <h2 class="panel-title" id="upcomingExpiryTitle">Upcoming Expiries</h2>
+                                    <p class="panel-subtitle">Earliest expiry dates from the priority queue</p>
+                                </div>
+                                <a class="btn btn-sm btn-outline-primary" href="#/expiry">View all</a>
+                            </div>
+                            <div class="table-responsive">
+                                <table class="table table-hover align-middle data-table table-compact mb-0">
+                                    <thead>
+                                    <tr>
+                                        <th scope="col">Product</th>
+                                        <th scope="col" class="hide-sm">Category</th>
+                                        <th scope="col">Expiry</th>
+                                        <th scope="col" class="hide-sm">Days Left</th>
+                                        <th scope="col">Status</th>
+                                    </tr>
+                                    </thead>
+                                    <tbody id="upcomingExpiryBody">
+                                    <tr><td colspan="5" class="table-loading">Loading expiries…</td></tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </section>
+                    </div>
+                    <div class="col-xl-5">
+                        <section class="card panel-card h-100" aria-labelledby="categoryChartTitle">
+                            <div class="card-header panel-header">
+                                <div>
+                                    <h2 class="panel-title" id="categoryChartTitle">Inventory by Category</h2>
+                                    <p class="panel-subtitle">Product count per real category</p>
+                                </div>
+                            </div>
+                            <div class="card-body" id="categoryChart">
+                                <div class="loading-block"><span class="spinner-border spinner-border-sm" aria-hidden="true"></span> Loading chart…</div>
+                            </div>
+                        </section>
+                    </div>
+                </div>
+
+                <div class="row g-4 mt-1">
+                    <div class="col-12">
+                        <section class="card panel-card" aria-labelledby="lowStockOverviewTitle">
+                            <div class="card-header panel-header">
+                                <div>
+                                    <h2 class="panel-title" id="lowStockOverviewTitle">Low Stock Overview</h2>
+                                    <p class="panel-subtitle">Out-of-stock products first, then low-stock products</p>
+                                </div>
+                                <a class="btn btn-sm btn-outline-primary" href="#/low-stock">Manage restocks</a>
+                            </div>
+                            <div class="table-responsive">
+                                <table class="table table-hover align-middle data-table table-compact mb-0">
+                                    <thead>
+                                    <tr>
+                                        <th scope="col">Product</th>
+                                        <th scope="col" class="hide-sm">Category</th>
+                                        <th scope="col">Quantity</th>
+                                        <th scope="col" class="hide-sm">Expiry</th>
+                                        <th scope="col">Stock Status</th>
+                                    </tr>
+                                    </thead>
+                                    <tbody id="lowStockOverviewBody">
+                                    <tr><td colspan="5" class="table-loading">Loading stock levels…</td></tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </section>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ========================= PRODUCT MANAGEMENT ========================= -->
+            <section class="page" id="page-products" data-page="products" aria-labelledby="pageTitle" hidden>
+                <div class="card panel-card mb-4">
+                    <div class="card-body">
+                        <div class="row g-3 align-items-end">
+                            <div class="col-12 col-lg-7">
+                                <label class="form-label" for="productSearchInput">Search products</label>
+                                <form class="row g-2" id="productSearchForm" role="search">
+                                    <div class="col-12 col-sm-4">
+                                        <label class="visually-hidden" for="productSearchMode">Search field</label>
+                                        <select class="form-select" id="productSearchMode">
+                                            <option value="name">Product name</option>
+                                            <option value="id">Product ID</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-12 col-sm">
+                                        <div class="input-group">
+                                            <span class="input-group-text"><i class="bi bi-search" aria-hidden="true"></i></span>
+                                            <input type="search" class="form-control" id="productSearchInput"
+                                                   placeholder="Search by product name" aria-label="Search products by name">
+                                        </div>
+                                    </div>
+                                    <div class="col-12 col-sm-auto d-flex gap-2">
+                                        <button class="btn btn-outline-primary" type="submit">Search</button>
+                                        <button class="btn btn-outline-secondary" type="button" id="productSearchClear">Clear</button>
+                                    </div>
+                                </form>
+                            </div>
+                            <div class="col-12 col-lg-5">
+                                <div class="d-flex flex-wrap justify-content-lg-end gap-2">
+                                    <button type="button" class="btn btn-outline-secondary" id="productsRefresh">
+                                        <i class="bi bi-arrow-clockwise" aria-hidden="true"></i> Refresh
+                                    </button>
+                                    <button type="button" class="btn btn-primary" id="addProductBtn">
+                                        <i class="bi bi-plus-lg" aria-hidden="true"></i> Add Product
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <section class="card panel-card" aria-labelledby="productTableTitle">
+                    <div class="card-header panel-header">
+                        <div>
+                            <h2 class="panel-title" id="productTableTitle">Product Records</h2>
+                            <p class="panel-subtitle" id="productTableSubtitle">Loading products…</p>
+                        </div>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle data-table table-stack mb-0">
+                            <thead>
+                            <tr>
+                                <th scope="col">Product ID</th>
+                                <th scope="col">Product</th>
+                                <th scope="col">Category</th>
+                                <th scope="col">Qty</th>
+                                <th scope="col">Unit Price</th>
+                                <th scope="col">Expiry</th>
+                                <th scope="col">Expiry Status</th>
+                                <th scope="col">Stock Status</th>
+                                <th scope="col" class="text-end">Actions</th>
+                            </tr>
+                            </thead>
+                            <tbody id="productTableBody">
+                            <tr><td colspan="9" class="table-loading table-empty">Loading products…</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+            </section>
+
+            <!-- ============================= INVENTORY ============================= -->
+            <section class="page" id="page-inventory" data-page="inventory" aria-labelledby="pageTitle" hidden>
+                <div class="row g-3 mb-4">
+                    <div class="col-12 col-sm-4">
+                        <div class="mini-stat">
+                            <span class="mini-stat-label">Products</span>
+                            <span class="mini-stat-value" id="inventoryTotalProducts">—</span>
+                        </div>
+                    </div>
+                    <div class="col-12 col-sm-4">
+                        <div class="mini-stat">
+                            <span class="mini-stat-label">Total Units</span>
+                            <span class="mini-stat-value" id="inventoryTotalUnits">—</span>
+                        </div>
+                    </div>
+                    <div class="col-12 col-sm-4">
+                        <div class="mini-stat">
+                            <span class="mini-stat-label">Inventory Value</span>
+                            <span class="mini-stat-value" id="inventoryTotalValue">—</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card panel-card mb-4">
+                    <div class="card-body">
+                        <div class="row g-3 align-items-end">
+                            <div class="col-12 col-md-4">
+                                <label class="form-label" for="inventorySearch">Search</label>
+                                <input type="search" class="form-control" id="inventorySearch"
+                                       placeholder="ID, name, category or supplier">
+                            </div>
+                            <div class="col-12 col-md-3">
+                                <label class="form-label" for="inventoryCategoryFilter">Category</label>
+                                <select class="form-select" id="inventoryCategoryFilter">
+                                    <option value="">All categories</option>
+                                </select>
+                            </div>
+                            <div class="col-12 col-md-3">
+                                <label class="form-label" for="inventoryStockFilter">Stock status</label>
+                                <select class="form-select" id="inventoryStockFilter">
+                                    <option value="">All stock statuses</option>
+                                    <option value="IN_STOCK">In stock</option>
+                                    <option value="LOW_STOCK">Low stock</option>
+                                    <option value="OUT_OF_STOCK">Out of stock</option>
+                                </select>
+                            </div>
+                            <div class="col-12 col-md-2">
+                                <div class="d-flex gap-2">
+                                    <button type="button" class="btn btn-outline-secondary flex-fill" id="inventoryResetFilters">Reset</button>
+                                    <button type="button" class="btn btn-outline-primary" id="inventoryRefresh"
+                                            aria-label="Refresh inventory"><i class="bi bi-arrow-clockwise" aria-hidden="true"></i></button>
+                                </div>
+                            </div>
+                            <div class="col-12 col-md-4">
+                                <label class="form-label" for="inventoryExpiryFilter">Expiry status</label>
+                                <select class="form-select" id="inventoryExpiryFilter">
+                                    <option value="">All expiry statuses</option>
+                                    <option value="SAFE">Safe</option>
+                                    <option value="NEAR_EXPIRY">Near expiry</option>
+                                    <option value="EXPIRES_TODAY">Expires today</option>
+                                    <option value="EXPIRED">Expired</option>
+                                </select>
+                            </div>
+                            <div class="col-12 col-md-5">
+                                <label class="form-label" for="inventorySort">Sort by</label>
+                                <select class="form-select" id="inventorySort">
+                                    <option value="name-asc">Name (A–Z)</option>
+                                    <option value="name-desc">Name (Z–A)</option>
+                                    <option value="quantity-desc">Quantity (high to low)</option>
+                                    <option value="quantity-asc">Quantity (low to high)</option>
+                                    <option value="price-desc">Unit price (high to low)</option>
+                                    <option value="price-asc">Unit price (low to high)</option>
+                                    <option value="expiry-asc">Expiry date (earliest first)</option>
+                                    <option value="expiry-desc">Expiry date (latest first)</option>
+                                </select>
+                            </div>
+                            <div class="col-12 col-md-3">
+                                <label class="form-label" for="inventoryPageSize">Rows per page</label>
+                                <select class="form-select" id="inventoryPageSize">
+                                    <option value="10" selected>10</option>
+                                    <option value="5">5</option>
+                                    <option value="25">25</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <section class="card panel-card" aria-labelledby="inventoryTableTitle">
+                    <div class="card-header panel-header">
+                        <div>
+                            <h2 class="panel-title" id="inventoryTableTitle">Inventory Table</h2>
+                            <p class="panel-subtitle" id="inventoryTableSubtitle">Loading inventory…</p>
+                        </div>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle data-table table-stack mb-0">
+                            <thead>
+                            <tr>
+                                <th scope="col">ID</th>
+                                <th scope="col">Product</th>
+                                <th scope="col">Category</th>
+                                <th scope="col" class="text-end">Qty</th>
+                                <th scope="col" class="text-end">Unit Price</th>
+                                <th scope="col" class="text-end">Value</th>
+                                <th scope="col">Supplier</th>
+                                <th scope="col">Expiry</th>
+                                <th scope="col">Expiry Status</th>
+                                <th scope="col">Stock Status</th>
+                            </tr>
+                            </thead>
+                            <tbody id="inventoryTableBody">
+                            <tr><td colspan="10" class="table-loading table-empty">Loading inventory…</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="table-footer">
+                        <p class="table-footer-text" id="inventoryPaginationInfo">Loading inventory…</p>
+                        <nav class="d-flex align-items-center gap-2" aria-label="Inventory pagination">
+                            <button type="button" class="btn btn-sm btn-outline-secondary" id="inventoryPrevPage">
+                                <i class="bi bi-chevron-left" aria-hidden="true"></i> Previous
+                            </button>
+                            <span class="pagination-label" id="inventoryPageLabel">Page 1 of 1</span>
+                            <button type="button" class="btn btn-sm btn-outline-secondary" id="inventoryNextPage">
+                                Next <i class="bi bi-chevron-right" aria-hidden="true"></i>
+                            </button>
+                        </nav>
+                    </div>
+                </section>
+            </section>
+
+            <!-- =========================== EXPIRY MONITOR =========================== -->
+            <section class="page" id="page-expiry" data-page="expiry" aria-labelledby="pageTitle" hidden>
+                <div class="page-toolbar">
+                    <p class="page-note">
+                        <i class="bi bi-info-circle" aria-hidden="true"></i>
+                        Statuses are calculated by the backend from the configured warning window.
+                    </p>
+                    <button type="button" class="btn btn-outline-secondary btn-sm" id="expiryRefresh">
+                        <i class="bi bi-arrow-clockwise" aria-hidden="true"></i> Refresh
+                    </button>
+                </div>
+
+                <div class="stats-grid stats-grid-4 mb-4" aria-label="Expiry summary">
+                    <article class="card stat-card">
+                        <div class="card-body">
+                            <span class="stat-icon stat-icon-red"><i class="bi bi-exclamation-octagon" aria-hidden="true"></i></span>
+                            <div class="stat-content">
+                                <p class="stat-label">Expired</p>
+                                <p class="stat-value" id="expiryStatExpired">—</p>
+                            </div>
+                        </div>
+                    </article>
+                    <article class="card stat-card">
+                        <div class="card-body">
+                            <span class="stat-icon stat-icon-amber"><i class="bi bi-calendar-x" aria-hidden="true"></i></span>
+                            <div class="stat-content">
+                                <p class="stat-label">Expires Today</p>
+                                <p class="stat-value" id="expiryStatToday">—</p>
+                            </div>
+                        </div>
+                    </article>
+                    <article class="card stat-card">
+                        <div class="card-body">
+                            <span class="stat-icon stat-icon-amber"><i class="bi bi-hourglass-split" aria-hidden="true"></i></span>
+                            <div class="stat-content">
+                                <p class="stat-label">Near Expiry</p>
+                                <p class="stat-value" id="expiryStatNear">—</p>
+                            </div>
+                        </div>
+                    </article>
+                    <article class="card stat-card">
+                        <div class="card-body">
+                            <span class="stat-icon stat-icon-green"><i class="bi bi-shield-check" aria-hidden="true"></i></span>
+                            <div class="stat-content">
+                                <p class="stat-label">Safe</p>
+                                <p class="stat-value" id="expiryStatSafe">—</p>
+                            </div>
+                        </div>
+                    </article>
+                </div>
+
+                <section class="card earliest-card mb-4" id="earliestExpiryPanel" aria-live="polite">
+                    <div class="card-body">
+                        <div class="loading-block"><span class="spinner-border spinner-border-sm" aria-hidden="true"></span> Loading earliest expiry…</div>
+                    </div>
+                </section>
+
+                <section class="card panel-card" aria-labelledby="expiryTableTitle">
+                    <div class="card-header panel-header flex-wrap gap-3">
+                        <div>
+                            <h2 class="panel-title" id="expiryTableTitle">Expiry Monitor</h2>
+                            <p class="panel-subtitle">All products ordered by earliest expiry date</p>
+                        </div>
+                        <div class="btn-group flex-wrap" role="group" aria-label="Filter by expiry status" id="expiryFilters">
+                            <button type="button" class="btn btn-sm btn-outline-secondary active" data-expiry-filter="ALL" aria-pressed="true">All</button>
+                            <button type="button" class="btn btn-sm btn-outline-secondary" data-expiry-filter="EXPIRED" aria-pressed="false">Expired</button>
+                            <button type="button" class="btn btn-sm btn-outline-secondary" data-expiry-filter="EXPIRES_TODAY" aria-pressed="false">Today</button>
+                            <button type="button" class="btn btn-sm btn-outline-secondary" data-expiry-filter="NEAR_EXPIRY" aria-pressed="false">Near expiry</button>
+                            <button type="button" class="btn btn-sm btn-outline-secondary" data-expiry-filter="SAFE" aria-pressed="false">Safe</button>
+                        </div>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle data-table table-compact mb-0">
+                            <thead>
+                            <tr>
+                                <th scope="col">Product</th>
+                                <th scope="col" class="hide-sm">Category</th>
+                                <th scope="col" class="text-end hide-sm">Qty</th>
+                                <th scope="col">Expiry Date</th>
+                                <th scope="col" class="hide-sm">Days Left</th>
+                                <th scope="col">Status</th>
+                            </tr>
+                            </thead>
+                            <tbody id="expiryTableBody">
+                            <tr><td colspan="6" class="table-loading">Loading expiries…</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+            </section>
+
+            <!-- ============================= LOW STOCK ============================= -->
+            <section class="page" id="page-low-stock" data-page="low-stock" aria-labelledby="pageTitle" hidden>
+                <div class="page-toolbar">
+                    <p class="page-note">
+                        <i class="bi bi-info-circle" aria-hidden="true"></i>
+                        Low-stock and out-of-stock products are reported separately by the backend.
+                    </p>
+                    <button type="button" class="btn btn-outline-secondary btn-sm" id="lowStockRefresh">
+                        <i class="bi bi-arrow-clockwise" aria-hidden="true"></i> Refresh
+                    </button>
+                </div>
+
+                <div class="stats-grid stats-grid-3 mb-4" aria-label="Stock summary">
+                    <article class="card stat-card">
+                        <div class="card-body">
+                            <span class="stat-icon stat-icon-red"><i class="bi bi-x-circle" aria-hidden="true"></i></span>
+                            <div class="stat-content">
+                                <p class="stat-label">Out of Stock</p>
+                                <p class="stat-value" id="lowStockStatOut">—</p>
+                                <p class="stat-hint">Quantity is zero</p>
+                            </div>
+                        </div>
+                    </article>
+                    <article class="card stat-card">
+                        <div class="card-body">
+                            <span class="stat-icon stat-icon-amber"><i class="bi bi-exclamation-triangle" aria-hidden="true"></i></span>
+                            <div class="stat-content">
+                                <p class="stat-label">Low Stock</p>
+                                <p class="stat-value" id="lowStockStatLow">—</p>
+                                <p class="stat-hint">At or below the threshold</p>
+                            </div>
+                        </div>
+                    </article>
+                    <article class="card stat-card">
+                        <div class="card-body">
+                            <span class="stat-icon stat-icon-blue"><i class="bi bi-sliders" aria-hidden="true"></i></span>
+                            <div class="stat-content">
+                                <p class="stat-label">Low-Stock Threshold</p>
+                                <p class="stat-value" id="lowStockStatThreshold">—</p>
+                                <p class="stat-hint">Configured in Settings</p>
+                            </div>
+                        </div>
+                    </article>
+                </div>
+
+                <section class="card panel-card mb-4" aria-labelledby="outOfStockTitle">
+                    <div class="card-header panel-header">
+                        <div>
+                            <h2 class="panel-title" id="outOfStockTitle">Out of Stock</h2>
+                            <p class="panel-subtitle">Create a restock request to replenish these products</p>
+                        </div>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle data-table table-compact mb-0">
+                            <thead>
+                            <tr>
+                                <th scope="col">Product</th>
+                                <th scope="col" class="hide-sm">Category</th>
+                                <th scope="col" class="text-end">Qty</th>
+                                <th scope="col" class="hide-sm">Expiry</th>
+                                <th scope="col">Expiry Status</th>
+                                <th scope="col" class="text-end">Action</th>
+                            </tr>
+                            </thead>
+                            <tbody id="outOfStockBody">
+                            <tr><td colspan="6" class="table-loading">Loading out-of-stock products…</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+
+                <section class="card panel-card" aria-labelledby="lowStockTitle">
+                    <div class="card-header panel-header">
+                        <div>
+                            <h2 class="panel-title" id="lowStockTitle">Low Stock</h2>
+                            <p class="panel-subtitle">Products that are running low but still available</p>
+                        </div>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle data-table table-compact mb-0">
+                            <thead>
+                            <tr>
+                                <th scope="col">Product</th>
+                                <th scope="col" class="hide-sm">Category</th>
+                                <th scope="col" class="text-end">Qty</th>
+                                <th scope="col" class="hide-sm">Expiry</th>
+                                <th scope="col">Expiry Status</th>
+                                <th scope="col" class="text-end">Action</th>
+                            </tr>
+                            </thead>
+                            <tbody id="lowStockBody">
+                            <tr><td colspan="6" class="table-loading">Loading low-stock products…</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+            </section>
+
+            <!-- ========================== RESTOCK REQUESTS ========================== -->
+            <section class="page" id="page-restock" data-page="restock" aria-labelledby="pageTitle" hidden>
+                <div class="page-toolbar">
+                    <p class="page-note">
+                        <i class="bi bi-info-circle" aria-hidden="true"></i>
+                        Requests are processed in first-in, first-out order. A newer request never bypasses the oldest one.
+                    </p>
+                    <div class="d-flex gap-2">
+                        <button type="button" class="btn btn-outline-secondary btn-sm" id="restockRefresh">
+                            <i class="bi bi-arrow-clockwise" aria-hidden="true"></i> Refresh
+                        </button>
+                        <button type="button" class="btn btn-primary btn-sm" id="newRestockBtn">
+                            <i class="bi bi-plus-lg" aria-hidden="true"></i> New Restock Request
+                        </button>
+                    </div>
+                </div>
+
+                <div class="stats-grid stats-grid-3 mb-4" aria-label="Restock summary">
+                    <article class="card stat-card">
+                        <div class="card-body">
+                            <span class="stat-icon stat-icon-blue"><i class="bi bi-arrow-repeat" aria-hidden="true"></i></span>
+                            <div class="stat-content">
+                                <p class="stat-label">Pending Requests</p>
+                                <p class="stat-value" id="restockStatPending">—</p>
+                                <p class="stat-hint">Waiting in the FIFO queue</p>
+                            </div>
+                        </div>
+                    </article>
+                    <article class="card stat-card">
+                        <div class="card-body">
+                            <span class="stat-icon stat-icon-green"><i class="bi bi-box-arrow-in-down" aria-hidden="true"></i></span>
+                            <div class="stat-content">
+                                <p class="stat-label">Units Requested</p>
+                                <p class="stat-value" id="restockStatUnits">—</p>
+                                <p class="stat-hint">Sum of pending quantities</p>
+                            </div>
+                        </div>
+                    </article>
+                    <article class="card stat-card">
+                        <div class="card-body">
+                            <span class="stat-icon stat-icon-amber"><i class="bi bi-hourglass-top" aria-hidden="true"></i></span>
+                            <div class="stat-content">
+                                <p class="stat-label">Next Request</p>
+                                <p class="stat-value stat-value-sm" id="restockStatNext">—</p>
+                                <p class="stat-hint">Oldest request by arrival</p>
+                            </div>
+                        </div>
+                    </article>
+                </div>
+
+                <section class="card next-restock-card mb-4" id="nextRestockPanel" aria-live="polite">
+                    <div class="card-body">
+                        <div class="loading-block"><span class="spinner-border spinner-border-sm" aria-hidden="true"></span> Loading next request…</div>
+                    </div>
+                </section>
+
+                <section class="card panel-card" aria-labelledby="restockTableTitle">
+                    <div class="card-header panel-header">
+                        <div>
+                            <h2 class="panel-title" id="restockTableTitle">Pending Restock Requests</h2>
+                            <p class="panel-subtitle">Displayed in the exact FIFO order received</p>
+                        </div>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle data-table table-compact mb-0">
+                            <thead>
+                            <tr>
+                                <th scope="col" class="hide-sm">#</th>
+                                <th scope="col">Request ID</th>
+                                <th scope="col">Product</th>
+                                <th scope="col" class="text-end">Requested Qty</th>
+                                <th scope="col" class="hide-sm">Requested At</th>
+                                <th scope="col">Status</th>
+                            </tr>
+                            </thead>
+                            <tbody id="restockTableBody">
+                            <tr><td colspan="6" class="table-loading">Loading restock requests…</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+            </section>
+
+            <!-- ============================== SETTINGS ============================== -->
+            <section class="page" id="page-settings" data-page="settings" aria-labelledby="pageTitle" hidden>
+                <div class="row g-4">
+                    <div class="col-12 col-xl-7">
+                        <section class="card panel-card" aria-labelledby="settingsFormTitle">
+                            <div class="card-header panel-header">
+                                <div>
+                                    <h2 class="panel-title" id="settingsFormTitle">Monitoring Thresholds</h2>
+                                    <p class="panel-subtitle">These values immediately affect backend classification</p>
+                                </div>
+                            </div>
+                            <div class="card-body">
+                                <form id="settingsForm" novalidate>
+                                    <div class="mb-4">
+                                        <label class="form-label" for="settingsLowStockThreshold">Low-stock threshold</label>
+                                        <div class="input-group">
+                                            <span class="input-group-text"><i class="bi bi-exclamation-triangle" aria-hidden="true"></i></span>
+                                            <input type="number" class="form-control" id="settingsLowStockThreshold"
+                                                   min="0" step="1" required inputmode="numeric">
+                                            <span class="input-group-text">units</span>
+                                        </div>
+                                        <div class="form-text">A product is low stock when its quantity is greater than zero and at or below this value.</div>
+                                        <div class="invalid-feedback">Enter a non-negative whole number.</div>
+                                    </div>
+                                    <div class="mb-4">
+                                        <label class="form-label" for="settingsExpiryWarningDays">Expiry warning window</label>
+                                        <div class="input-group">
+                                            <span class="input-group-text"><i class="bi bi-hourglass-split" aria-hidden="true"></i></span>
+                                            <input type="number" class="form-control" id="settingsExpiryWarningDays"
+                                                   min="0" step="1" required inputmode="numeric">
+                                            <span class="input-group-text">days</span>
+                                        </div>
+                                        <div class="form-text">Products expiring within this many days are classified as near expiry.</div>
+                                        <div class="invalid-feedback">Enter a non-negative whole number.</div>
+                                    </div>
+                                    <div class="d-flex flex-wrap gap-2">
+                                        <button type="submit" class="btn btn-primary" id="settingsSaveBtn">
+                                            <i class="bi bi-check2-circle" aria-hidden="true"></i> Save Settings
+                                        </button>
+                                        <button type="button" class="btn btn-outline-secondary" id="settingsResetBtn">
+                                            <i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i> Reset
+                                        </button>
+                                    </div>
+                                </form>
+                            </div>
+                        </section>
+                    </div>
+                    <div class="col-12 col-xl-5">
+                        <section class="card panel-card h-100" aria-labelledby="settingsHelpTitle">
+                            <div class="card-header panel-header">
+                                <div>
+                                    <h2 class="panel-title" id="settingsHelpTitle">How Classification Works</h2>
+                                    <p class="panel-subtitle">Backend rules shared by every page</p>
+                                </div>
+                            </div>
+                            <div class="card-body">
+                                <ul class="settings-rules">
+                                    <li>
+                                        <span class="status-badge badge-red"><span class="badge-dot"></span>Expired</span>
+                                        <p>Expiry date is before today.</p>
+                                    </li>
+                                    <li>
+                                        <span class="status-badge badge-amber"><span class="badge-dot"></span>Expires today</span>
+                                        <p>Expiry date equals today.</p>
+                                    </li>
+                                    <li>
+                                        <span class="status-badge badge-amber"><span class="badge-dot"></span>Near expiry</span>
+                                        <p>Expiry date is within the warning window.</p>
+                                    </li>
+                                    <li>
+                                        <span class="status-badge badge-green"><span class="badge-dot"></span>Safe</span>
+                                        <p>Expiry date is beyond the warning window.</p>
+                                    </li>
+                                    <li>
+                                        <span class="status-badge badge-red"><span class="badge-dot"></span>Out of stock</span>
+                                        <p>Quantity is zero.</p>
+                                    </li>
+                                    <li>
+                                        <span class="status-badge badge-amber"><span class="badge-dot"></span>Low stock</span>
+                                        <p>Quantity is positive and at or below the threshold.</p>
+                                    </li>
+                                    <li>
+                                        <span class="status-badge badge-green"><span class="badge-dot"></span>In stock</span>
+                                        <p>Quantity is above the threshold.</p>
+                                    </li>
+                                </ul>
+                            </div>
+                        </section>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ============================ ABOUT PROJECT ============================ -->
+            <section class="page" id="page-about" data-page="about" aria-labelledby="pageTitle" hidden>
+                <section class="card about-hero mb-4">
+                    <div class="card-body">
+                        <div class="about-hero-content">
+                            <span class="about-mark"><i class="bi bi-box-seam" aria-hidden="true"></i></span>
+                            <div>
+                                <p class="about-eyebrow">Complex Computing Problem</p>
+                                <h2>Smart Inventory &amp; Expiry Management System</h2>
+                                <p>A web-based inventory manager built to demonstrate practical use of core data structures. The interface reads and writes the live Spring Boot REST API; no dashboard figure is hardcoded.</p>
+                                <div class="about-tags">
+                                    <span class="tag">Java 17</span>
+                                    <span class="tag">Spring Boot</span>
+                                    <span class="tag">Maven</span>
+                                    <span class="tag">Bootstrap 5</span>
+                                    <span class="tag">Vanilla JavaScript</span>
+                                    <span class="tag">REST + JSON</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <div class="row g-4">
+                    <div class="col-12 col-lg-6">
+                        <section class="card panel-card h-100" aria-labelledby="aboutStructuresTitle">
+                            <div class="card-header panel-header">
+                                <div>
+                                    <h2 class="panel-title" id="aboutStructuresTitle">Data Structures in Use</h2>
+                                    <p class="panel-subtitle">Theoretical operation costs, not whole-request costs</p>
+                                </div>
+                            </div>
+                            <div class="card-body">
+                                <div class="structure-item">
+                                    <span class="structure-icon"><i class="bi bi-hash" aria-hidden="true"></i></span>
+                                    <div>
+                                        <h3>HashMap&lt;String, Product&gt;</h3>
+                                        <p><strong>Used for:</strong> direct lookup by unique product ID during add, edit, delete and restock processing. Average <strong>O(1)</strong> get, put and remove.</p>
+                                    </div>
+                                </div>
+                                <div class="structure-item">
+                                    <span class="structure-icon"><i class="bi bi-list-ol" aria-hidden="true"></i></span>
+                                    <div>
+                                        <h3>ArrayList&lt;Product&gt;</h3>
+                                        <p><strong>Used for:</strong> inventory storage, traversal and display in tables. Indexed access is <strong>O(1)</strong>; full traversal is <strong>O(n)</strong>.</p>
+                                    </div>
+                                </div>
+                                <div class="structure-item">
+                                    <span class="structure-icon"><i class="bi bi-hourglass-split" aria-hidden="true"></i></span>
+                                    <div>
+                                        <h3>PriorityQueue&lt;Product&gt;</h3>
+                                        <p><strong>Used for:</strong> earliest-expiry prioritisation on the Expiry Monitor. Peek is <strong>O(1)</strong>; offer and poll are <strong>O(log n)</strong>.</p>
+                                    </div>
+                                </div>
+                                <div class="structure-item">
+                                    <span class="structure-icon"><i class="bi bi-arrow-repeat" aria-hidden="true"></i></span>
+                                    <div>
+                                        <h3>Queue&lt;RestockRequest&gt;</h3>
+                                        <p><strong>Used for:</strong> FIFO restock processing backed by ArrayDeque. Offer and poll are amortized <strong>O(1)</strong>; peek is <strong>O(1)</strong>.</p>
+                                    </div>
+                                </div>
+                                <p class="small text-muted mb-0">Complete application operations also include validation, synchronization, scanning and consistency checks, so their total cost can exceed the raw data-structure operation cost.</p>
+                            </div>
+                        </section>
+                    </div>
+                    <div class="col-12 col-lg-6">
+                        <section class="card panel-card h-100" aria-labelledby="aboutApiTitle">
+                            <div class="card-header panel-header">
+                                <div>
+                                    <h2 class="panel-title" id="aboutApiTitle">REST API Surface</h2>
+                                    <p class="panel-subtitle">Same-origin endpoints consumed by this interface</p>
+                                </div>
+                            </div>
+                            <div class="card-body">
+                                <div class="api-group">
+                                    <h3>Products</h3>
+                                    <code>GET /api/products</code>
+                                    <code>GET /api/products/{id}</code>
+                                    <code>GET /api/products/search?name=</code>
+                                    <code>POST /api/products</code>
+                                    <code>PUT /api/products/{id}</code>
+                                    <code>DELETE /api/products/{id}</code>
+                                </div>
+                                <div class="api-group">
+                                    <h3>Monitoring</h3>
+                                    <code>GET /api/expiry</code>
+                                    <code>GET /api/expiry/earliest</code>
+                                    <code>GET /api/expiry/expired</code>
+                                    <code>GET /api/expiry/near-expiry</code>
+                                    <code>GET /api/stock/low</code>
+                                    <code>GET /api/stock/out-of-stock</code>
+                                </div>
+                                <div class="api-group">
+                                    <h3>Restock, Dashboard, Settings</h3>
+                                    <code>GET /api/restock</code>
+                                    <code>POST /api/restock</code>
+                                    <code>POST /api/restock/process</code>
+                                    <code>GET /api/dashboard</code>
+                                    <code>GET /api/settings</code>
+                                    <code>PUT /api/settings</code>
+                                </div>
+                            </div>
+                        </section>
+                    </div>
+                </div>
+
+                <!-- ===================== EDUCATIONAL DATA STRUCTURES DEMONSTRATION ===================== -->
+                <section class="card panel-card mt-4" aria-labelledby="dsDemoTitle" id="dataStructuresDemo">
+                    <div class="card-header panel-header">
+                        <div>
+                            <h2 class="panel-title" id="dsDemoTitle">Educational Data Structures Demonstration</h2>
+                            <p class="panel-subtitle">Explanation + live rendering of your current inventory through each required structure. n = products, r = pending restock requests.</p>
+                        </div>
+                        <button type="button" class="btn btn-outline-secondary btn-sm" id="dsDemoRefresh">
+                            <i class="bi bi-arrow-clockwise" aria-hidden="true"></i> Refresh
+                        </button>
+                    </div>
+                    <div class="card-body ds-demo">
+
+                        <!-- ---------------- HashMap ---------------- -->
+                        <article class="ds-demo-block" aria-labelledby="dsHashMapTitle">
+                            <h3 id="dsHashMapTitle"><i class="bi bi-hash" aria-hidden="true"></i> HashMap&lt;String, Product&gt;</h3>
+                            <p>
+                                <strong>Key:</strong> unique <code>productId</code> (e.g. <code>P-1001</code>).
+                                <strong>Value:</strong> the shared <code>Product</code> object for that ID.
+                                Lookup by product ID, insertion, and removal are <strong>average O(1)</strong>;
+                                degenerate hash collisions can approach O(n). Lookup by ID is <em>not</em> a linear scan.
+                            </p>
+                            <h4>Concrete mapping right now</h4>
+                            <div class="table-responsive">
+                                <table class="table data-table table-compact align-middle mb-2">
+                                    <thead>
+                                    <tr><th scope="col">Key (productId)</th><th scope="col">Value summary (Product)</th></tr>
+                                    </thead>
+                                    <tbody id="dsHashMapBody"><tr><td colspan="2">Loading…</td></tr></tbody>
+                                </table>
+                            </div>
+                            <form class="row g-2 align-items-end" id="dsHashMapLookupForm">
+                                <div class="col-12 col-sm-7">
+                                    <label class="form-label" for="dsHashMapLookupId">Lookup key (product ID)</label>
+                                    <input type="text" class="form-control" id="dsHashMapLookupId" placeholder="e.g. P-1001" required>
+                                </div>
+                                <div class="col-12 col-sm-auto">
+                                    <button type="submit" class="btn btn-outline-primary">Find by ID</button>
+                                </div>
+                            </form>
+                            <p class="small text-muted mt-2 mb-0" id="dsHashMapLookupResult" aria-live="polite"></p>
+                            <p class="small text-muted mt-2 mb-0">
+                                Complete <code>addProduct</code> is <em>not</em> only HashMap.put: it checks duplicate keys,
+                                appends to the list, rebuilds the expiry queue, checks consistency, and saves JSON.
+                                See <code>DATA_STRUCTURES.md</code>.
+                            </p>
+                        </article>
+
+                        <!-- ---------------- ArrayList ---------------- -->
+                        <article class="ds-demo-block" aria-labelledby="dsArrayListTitle">
+                            <h3 id="dsArrayListTitle"><i class="bi bi-list-ol" aria-hidden="true"></i> ArrayList&lt;Product&gt;</h3>
+                            <p>
+                                Keeps inventory in <strong>insertion order</strong>. Supports <strong>insertion</strong>
+                                (append; raw append amortized O(1); this project rebuilds the expiry queue + persists),
+                                <strong>traversal</strong> O(n), <strong>linear search by product name</strong> O(n),
+                                and <strong>removal</strong> O(n) to locate + shift + rebuild + persist; inside
+                                <code>deleteProduct</code> removing pending restocks adds a separate O(r) scan.
+                                Indexed access is O(1). Here insertion order is the actual table order returned by
+                                <code>GET /api/products</code>.
+                            </p>
+                            <h4>Current traversal (index → product)</h4>
+                            <div class="table-responsive">
+                                <table class="table data-table table-compact align-middle mb-2">
+                                    <thead>
+                                    <tr><th scope="col">#</th><th scope="col">Product ID</th><th scope="col">Name</th><th scope="col" class="hide-sm">Category</th></tr>
+                                    </thead>
+                                    <tbody id="dsArrayListBody"><tr><td colspan="4">Loading…</td></tr></tbody>
+                                </table>
+                            </div>
+                            <form class="row g-2 align-items-end" id="dsArrayListSearchForm">
+                                <div class="col-12 col-sm-7">
+                                    <label class="form-label" for="dsArrayListSearchName">Linear search query (name)</label>
+                                    <input type="search" class="form-control" id="dsArrayListSearchName" placeholder="partial name, case-insensitive" required>
+                                </div>
+                                <div class="col-12 col-sm-auto">
+                                    <button type="submit" class="btn btn-outline-primary">Scan by name</button>
+                                </div>
+                            </form>
+                            <p class="small text-muted mt-2 mb-0" id="dsArrayListSearchResult" aria-live="polite"></p>
+                        </article>
+
+                        <!-- ---------------- PriorityQueue ---------------- -->
+                        <article class="ds-demo-block" aria-labelledby="dsPriorityQueueTitle">
+                            <h3 id="dsPriorityQueueTitle"><i class="bi bi-hourglass-split" aria-hidden="true"></i> PriorityQueue&lt;Product&gt;</h3>
+                            <p>
+                                <strong>Priority:</strong> earliest <code>expiryDate</code> first; immutable
+                                <code>productId</code> breaks equal-expiry ties. <strong>Peek</strong> at the root
+                                (no removal) is <strong>O(1)</strong>; <strong>offer</strong> and <strong>poll</strong>
+                                are <strong>O(log n)</strong> under normal heap assumptions. Rebuilding through repeated
+                                insertion is <strong>O(n log n)</strong>. A complete <strong>sorted expiry listing</strong>
+                                made from a copied queue + repeated polls is <strong>O(n log n)</strong> time,
+                                <strong>O(n)</strong> additional space. Rebuilding <em>this</em> project happens whenever
+                                expiry changes, products are added/removed; quantity-only restock does not rebuild.
+                            </p>
+                            <h4>Copied queue drained in sorted order (original untouched)</h4>
+                            <div class="table-responsive">
+                                <table class="table data-table table-compact align-middle mb-2">
+                                    <thead>
+                                    <tr><th scope="col">Order</th><th scope="col">Product</th><th scope="col">Expiry</th><th scope="col" class="hide-sm">Remaining</th><th scope="col">Status</th></tr>
+                                    </thead>
+                                    <tbody id="dsPriorityQueueBody"><tr><td colspan="5">Loading…</td></tr></tbody>
+                                </table>
+                            </div>
+                            <div class="d-flex flex-wrap gap-2 align-items-center">
+                                <button type="button" class="btn btn-outline-primary btn-sm" id="dsPriorityQueuePeek">Peek earliest (no removal)</button>
+                                <span class="small text-muted" id="dsPriorityQueuePeekResult" aria-live="polite"></span>
+                            </div>
+                        </article>
+
+                        <!-- ---------------- ArrayDeque ---------------- -->
+                        <article class="ds-demo-block" aria-labelledby="dsArrayDequeTitle">
+                            <h3 id="dsArrayDequeTitle"><i class="bi bi-arrow-repeat" aria-hidden="true"></i> ArrayDeque (Queue&lt;RestockRequest&gt;)</h3>
+                            <p>
+                                <strong>FIFO</strong> restock requests. <code>offer()</code> appends at the tail,
+                                <strong>amortized O(1)</strong>; <code>peek()</code> reads the oldest at the head
+                                without removing it, <strong>O(1)</strong>; <code>poll()</code> removes the oldest,
+                                <strong>O(1)</strong>. Requests are not re-sorted by requestDate. Processing checks
+                                validity first, increases product quantity, then polls the head; both changes persist
+                                together. Arrival order is preserved below.
+                            </p>
+                            <div class="table-responsive">
+                                <table class="table data-table table-compact align-middle mb-2">
+                                    <thead>
+                                    <tr><th scope="col">Position</th><th scope="col">Request ID</th><th scope="col">Product</th><th scope="col">Qty</th><th scope="col" class="hide-sm">Role</th></tr>
+                                    </thead>
+                                    <tbody id="dsArrayDequeBody"><tr><td colspan="5">Loading…</td></tr></tbody>
+                                </table>
+                            </div>
+                        </article>
+
+                        <!-- ---------------- Overall space ---------------- -->
+                        <article class="ds-demo-block ds-demo-block-last" aria-labelledby="dsSpaceTitle">
+                            <h3 id="dsSpaceTitle"><i class="bi bi-pie-chart" aria-hidden="true"></i> Overall collection space</h3>
+                            <p class="mb-0">
+                                <strong>Main collection storage is O(n + r):</strong> n products (each stored once;
+                                references in HashMap + ArrayList + PriorityQueue point at the same object) plus r
+                                pending immutable <code>RestockRequest</code>s in ArrayDeque. Temporary search/filter/
+                                sorted-expiry outputs add output space; a full rollback snapshot adds O(n + r);
+                                sorted listing adds O(n). JSON persistence writes a separate file. Settings use O(1).
+                            </p>
+                        </article>
+                    </div>
+                </section>
+
+                <section class="card panel-card mt-4" aria-labelledby="aboutAcademicTitle">
+                    <div class="card-header panel-header">
+                        <div>
+                            <h2 class="panel-title" id="aboutAcademicTitle">Academic Information</h2>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <div class="row g-4">
+                            <div class="col-12 col-md-4">
+                                <p class="about-label">Institution</p>
+                                <p class="mb-0">Hyderabad Institute for Technology and Management Sciences (HITMS)</p>
+                            </div>
+                            <div class="col-12 col-md-4">
+                                <p class="about-label">Subject</p>
+                                <p class="mb-0">Data Structures &middot; Third Semester BS Computer Science</p>
+                            </div>
+                            <div class="col-12 col-md-4">
+                                <p class="about-label">Project Type</p>
+                                <p class="mb-0">Complex Computing Problem</p>
+                            </div>
+                        </div>
+                        <hr>
+                        <p class="small text-muted mb-0">Local JSON file persistence is implemented. Inventory state (products, restock requests, settings) is saved to <code>data/inventory-state.json</code> after every successful mutation and automatically restored on startup. Data persists across backend restarts.</p>
+                    </div>
+                </section>
+            </section>
+        </main>
+
+        <footer class="app-footer">
+            <span>Smart Inventory &amp; Expiry Management System</span>
+            <span class="footer-divider" aria-hidden="true"></span>
+            <span>Data Structures CCP &middot; HITMS</span>
+        </footer>
+    </div>
+</div>
+
+<!-- Reusable confirmation modal for destructive actions -->
+<div class="modal fade" id="confirmModal" tabindex="-1" aria-labelledby="confirmModalTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title fs-5" id="confirmModalTitle">Confirm action</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <p class="mb-0" id="confirmModalMessage"></p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal" id="confirmModalCancel">Cancel</button>
+                <button type="button" class="btn btn-danger" id="confirmModalConfirm">Confirm</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Create / edit product modal -->
+<div class="modal fade" id="productModal" tabindex="-1" aria-labelledby="productModalTitle" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content">
+            <form id="productForm" novalidate>
+                <div class="modal-header">
+                    <h2 class="modal-title fs-5" id="productModalTitle">Add Product</h2>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="row g-3">
+                        <div class="col-12 col-md-6">
+                            <label class="form-label" for="productIdInput">Product ID <span class="required-mark">*</span></label>
+                            <input type="text" class="form-control" id="productIdInput" maxlength="50" required
+                                   placeholder="e.g. P-1001" autocomplete="off">
+                            <div class="invalid-feedback">Product ID is required.</div>
+                        </div>
+                        <div class="col-12 col-md-6">
+                            <label class="form-label" for="productNameInput">Product Name <span class="required-mark">*</span></label>
+                            <input type="text" class="form-control" id="productNameInput" maxlength="120" required
+                                   placeholder="e.g. Basmati Rice 5kg" autocomplete="off">
+                            <div class="invalid-feedback">Product name is required.</div>
+                        </div>
+                        <div class="col-12 col-md-6">
+                            <label class="form-label" for="productCategoryInput">Category <span class="required-mark">*</span></label>
+                            <input type="text" class="form-control" id="productCategoryInput" maxlength="80" required
+                                   placeholder="e.g. Groceries" autocomplete="off">
+                            <div class="invalid-feedback">Category is required.</div>
+                        </div>
+                        <div class="col-6 col-md-3">
+                            <label class="form-label" for="productQuantityInput">Quantity <span class="required-mark">*</span></label>
+                            <input type="number" class="form-control" id="productQuantityInput" min="0" step="1" required
+                                   inputmode="numeric" placeholder="0">
+                            <div class="invalid-feedback">Enter a non-negative whole number.</div>
+                        </div>
+                        <div class="col-6 col-md-3">
+                            <label class="form-label" for="productPriceInput">Unit Price <span class="required-mark">*</span></label>
+                            <input type="number" class="form-control" id="productPriceInput" min="0" step="0.01" required
+                                   inputmode="decimal" placeholder="0.00">
+                            <div class="invalid-feedback">Enter a non-negative price.</div>
+                        </div>
+                        <div class="col-12 col-md-6">
+                            <label class="form-label" for="productSupplierInput">Supplier <span class="text-muted fw-normal">(optional)</span></label>
+                            <input type="text" class="form-control" id="productSupplierInput" maxlength="120"
+                                   placeholder="e.g. Local Supplier" autocomplete="off">
+                        </div>
+                        <div class="col-12 col-md-6">
+                            <label class="form-label" for="productExpiryInput">Expiry Date <span class="required-mark">*</span></label>
+                            <input type="date" class="form-control" id="productExpiryInput" required>
+                            <div class="invalid-feedback">Expiry date is required.</div>
+                        </div>
+                    </div>
+                    <div class="alert alert-info small mt-4 mb-0" role="note">
+                        <i class="bi bi-info-circle" aria-hidden="true"></i>
+                        Expired products are allowed so that monitoring and restocking can be demonstrated. Product IDs cannot be changed after creation.
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary" id="productSubmitBtn">Save Product</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Create restock request modal (shared by Low Stock and Restock pages) -->
+<div class="modal fade" id="restockModal" tabindex="-1" aria-labelledby="restockModalTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <form id="restockForm" novalidate>
+                <div class="modal-header">
+                    <h2 class="modal-title fs-5" id="restockModalTitle">New Restock Request</h2>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label" for="restockRequestIdInput">Request ID <span class="required-mark">*</span></label>
+                        <div class="input-group">
+                            <input type="text" class="form-control" id="restockRequestIdInput" maxlength="60" required
+                                   placeholder="e.g. REQ-1001" autocomplete="off">
+                            <button type="button" class="btn btn-outline-secondary" id="restockRequestIdGenerate"
+                                    title="Generate a suggested request ID">
+                                <i class="bi bi-shuffle" aria-hidden="true"></i> Generate
+                            </button>
+                            <div class="invalid-feedback">Request ID is required and must be unique among pending requests.</div>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label" for="restockProductSelect">Product <span class="required-mark">*</span></label>
+                        <select class="form-select" id="restockProductSelect" required>
+                            <option value="">Select a product</option>
+                        </select>
+                        <div class="invalid-feedback">Select a product.</div>
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label" for="restockQuantityInput">Requested Quantity <span class="required-mark">*</span></label>
+                        <input type="number" class="form-control" id="restockQuantityInput" min="1" step="1" required
+                               inputmode="numeric" placeholder="e.g. 25">
+                        <div class="invalid-feedback">Enter a positive whole number.</div>
+                    </div>
+                    <p class="form-text mb-0">
+                        The request date is recorded automatically by the backend. Requests are processed oldest first.
+                    </p>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary" id="restockSubmitBtn">Create Request</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Toast notifications -->
+<div class="toast-container position-fixed top-0 end-0 p-3" id="toastContainer" aria-live="polite" aria-atomic="false"></div>
+
+<script src="vendor/bootstrap/bootstrap.bundle.min.js"></script>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
